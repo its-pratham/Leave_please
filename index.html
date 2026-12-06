@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Leave Value Maximization | A proposal for Niyam</title>
+<link href="https://fonts.googleapis.com/css2?family=Solway:wght@400;700;800&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:'PT Sans',Tahoma,sans-serif;background:#faf9f5;color:#141413;overflow:hidden}
+h1,h2,h3,.solway{font-family:'Solway',Georgia,serif}
+#space{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.star{position:absolute;border-radius:50%;animation:twinkle ease-in-out infinite}
+@keyframes twinkle{0%,100%{opacity:.15}50%{opacity:.9}}
+.ring{position:absolute;border:2px solid #DFB2F4;border-radius:50%;opacity:.45}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:80}
+.stage{position:relative;z-index:1;height:100%;display:flex;overflow-y:auto;padding:20px 16px 54px}
+.slide{display:none;margin:auto;width:100%;max-width:900px;background:#fff;border:1px solid #e4e0da;border-radius:24px;padding:30px 30px 28px;box-shadow:0 20px 50px rgba(20,20,19,.06);text-align:center}
+.slide.active{display:block;animation:pop .55s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:scale(.9) translateY(20px);opacity:0}to{transform:none;opacity:1}}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;text-align:left}
+.logo{height:34px;width:auto}
+.wordmark{display:none;font-family:'Solway',Georgia,serif;font-weight:800;font-size:26px;color:#f08519}
+.wordmark b{color:#5B2A86}
+.step{font-size:15px;color:#6b6862;display:flex;align-items:center;gap:10px}
+.step span{font-family:'Solway',Georgia,serif;font-weight:800;font-size:22px;color:#f08519}
+h1{font-size:clamp(30px,5.4vw,50px);line-height:1.08;font-weight:800}
+h2{font-size:clamp(24px,4vw,36px);font-weight:700;line-height:1.15}
+.accent{color:#f08519}
+.purple{color:#5B2A86}
+.sub{font-size:18px;color:#57544e;margin-top:8px;line-height:1.4}
+.note{font-size:16px;color:#5B2A86;margin-top:10px;font-weight:700}
+.btn{font-family:'PT Sans',Tahoma,sans-serif;font-weight:700;font-size:19px;border:none;border-radius:999px;padding:12px 32px;cursor:pointer;background:#f08519;color:#fff;transition:transform .15s,background .15s}
+.btn:hover{transform:translateY(-2px);background:#d9740f}
+.btn.ghost{background:transparent;color:#141413;border:1.5px solid #c7c3be}
+.btn.ghost:hover{background:#faf9f5}
+.nav{margin-top:26px;display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+.dots{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:2}
+.dot{width:10px;height:10px;border-radius:6px;background:#c7c3be;transition:all .3s}
+.dot.on{background:#f08519;width:28px}
+.split{display:flex;gap:28px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.spin{transform-origin:100px 100px;animation:spin 7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.bob{animation:bob 2.6s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+.sandTop{transform-box:fill-box;transform-origin:50% 100%;animation:drain 4s ease-in infinite}
+@keyframes drain{from{transform:scaleY(1)}to{transform:scaleY(.08)}}
+.sandBottom{transform-box:fill-box;transform-origin:50% 100%;animation:fillup 4s ease-in infinite}
+@keyframes fillup{from{transform:scaleY(.15)}to{transform:scaleY(1)}}
+.meterWrap{width:min(380px,92%);text-align:left}
+.meterLabel{display:flex;justify-content:space-between;font-weight:700;font-size:15px;color:#57544e}
+.meter{height:26px;background:#f3f1ec;border-radius:999px;overflow:hidden;border:1.5px solid #141413;margin-top:6px}
+.meterFill{height:100%;width:100%;background:linear-gradient(90deg,#5B2A86,#f08519,#FFCD70);animation:deplete 5s ease-in infinite}
+@keyframes deplete{0%{width:100%}85%{width:4%}100%{width:4%}}
+.stats{display:flex;gap:26px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.stat{min-width:130px}
+.stat .num{font-family:'Solway',Georgia,serif;font-weight:800;font-size:clamp(38px,7vw,56px);color:#f08519;line-height:1}
+.stat .lbl{font-size:15px;color:#57544e;margin-top:4px}
+.compare{display:flex;align-items:stretch;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:22px}
+.panel{flex:1 1 250px;max-width:330px;border:1px solid #e4e0da;border-radius:20px;padding:16px 14px 18px;background:#faf9f5}
+.panel.good{background:#fff7ee;border-color:#f6c48f}
+.badge{display:inline-block;font-weight:700;font-size:14px;padding:4px 14px;border-radius:999px;margin-top:6px}
+.badge.bad{background:#141413;color:#fff}
+.badge.goodb{background:#f08519;color:#fff}
+.panel p{font-size:16px;color:#57544e;margin-top:8px;line-height:1.35}
+.vs{align-self:center;width:54px;height:54px;border-radius:50%;background:#5B2A86;color:#fff;font-family:'Solway',Georgia,serif;font-weight:800;font-size:20px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.foodFall{transform-box:fill-box;transform-origin:center;animation:foodfall 2.4s ease-in infinite}
+@keyframes foodfall{0%{transform:translate(0,0);opacity:0}15%{opacity:1}85%{opacity:1}100%{transform:translate(6px,64px) rotate(120deg);opacity:0}}
+.pulse{transform-box:fill-box;transform-origin:center;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+.moral{margin-top:20px;display:inline-block;background:#f3eefa;color:#5B2A86;border-radius:16px;padding:12px 20px;font-weight:700;font-size:17px;line-height:1.35}
+.cals{display:flex;gap:40px;justify-content:center;flex-wrap:wrap;margin-top:40px}
+.cal{position:relative;width:196px;background:#fff;border:1.5px solid #141413;border-radius:18px;padding-bottom:14px}
+.calTop{background:#f08519;color:#fff;font-weight:700;letter-spacing:3px;padding:8px 0;border-radius:16px 16px 0 0}
+.calNum{font-family:'Solway',Georgia,serif;font-size:72px;font-weight:800;line-height:1;margin-top:10px}
+.calDay{font-weight:700;color:#57544e}
+.calNote{font-size:16px;color:#5B2A86;font-weight:700;margin-top:6px;padding:0 12px;line-height:1.25}
+.hat{position:absolute;top:-44px;right:-24px;transform:rotate(18deg)}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:24px}
+.d{border-radius:12px;padding:8px 2px;font-size:13px;font-weight:700;background:#f3f1ec;color:#57544e}
+.d span{display:block;font-family:'Solway',Georgia,serif;font-size:22px;color:#141413}
+.d.leave{background:#f08519;color:#fff}.d.leave span{color:#fff}
+.d.free{background:#5B2A86;color:#fff}.d.free span{color:#fff}
+.legend{font-size:14px;color:#6b6862;margin-top:8px}
+.receipt{max-width:520px;margin:22px auto 0;text-align:left;background:#faf9f5;border:1.5px dashed #c7c3be;border-radius:14px;padding:16px 20px}
+.receipt h3{font-size:19px;margin-bottom:8px}
+.rline{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dashed #d9d5cf;font-size:15px}
+.rline:last-of-type{border-bottom:none}
+.rline .up{color:#f08519;font-weight:700;white-space:nowrap}
+.rtotal{margin-top:10px;font-weight:700;font-size:16px;color:#5B2A86}
+.mission{margin-top:16px;font-size:16px;color:#57544e}
+.choice{position:relative;margin-top:22px;min-height:130px;display:flex;align-items:center;justify-content:center;gap:24px;flex-wrap:wrap}
+#yesBtn{font-size:28px;padding:20px 60px;transition:transform .25s,background .15s}
+#noBtn{font-family:'PT Sans',Tahoma,sans-serif;font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;border:1px solid #c7c3be;background:#faf9f5;color:#8a8780;cursor:pointer}
+#noBtn.loose{position:fixed;z-index:60;transition:left .2s ease,top .2s ease}
+#hint{font-size:15px;color:#6b6862;margin-top:10px;min-height:22px}
+.tear{animation:tear 1.6s ease-in infinite}
+@keyframes tear{0%{transform:translateY(0);opacity:1}100%{transform:translateY(22px);opacity:0}}
+.stamp{display:inline-block;margin-top:10px;border:5px solid #5B2A86;color:#5B2A86;font-family:'Solway',Georgia,serif;font-weight:800;font-size:clamp(32px,7vw,52px);letter-spacing:4px;padding:2px 22px;border-radius:12px;transform:rotate(-8deg);animation:stampIn .6s cubic-bezier(.2,1.6,.4,1) both .2s}
+@keyframes stampIn{from{transform:scale(3) rotate(-8deg);opacity:0}to{transform:scale(1) rotate(-8deg);opacity:1}}
+.small{font-size:14px;color:#6b6862;margin-top:14px}
+</style>
+</head>
+<body>
+<div id="space"></div>
+<canvas id="confetti"></canvas>
+
+<div class="stage">
+
+<section class="slide active">
+  <div class="topbar">
+    <div><img class="logo" src="https://orbrick.com/wp-content/uploads/2025/05/OrbrickHomeLogo-single-loop.gif" alt="Orbrick" onerror="this.style.display='none';this.nextElementSibling.style.display='inline'"><span class="wordmark">orb<b>rick</b></span></div>
+    <div class="step">Proposal for <b class="managerText">Niyam</b></div>
+  </div>
+  <svg class="bob" viewBox="0 0 200 200" width="200">
+    <ellipse cx="100" cy="100" rx="90" ry="30" fill="none" stroke="#DFB2F4" stroke-width="3" transform="rotate(-18 100 100)"/>
+    <circle cx="100" cy="100" r="46" fill="#f08519"/>
+    <path d="M66 84 C88 76 112 90 134 82" stroke="#FFCD70" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M62 112 C86 120 112 106 138 114" stroke="#FFCD70" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <text x="100" y="114" text-anchor="middle" font-family="Solway, Georgia, serif" font-weight="800" font-size="40" fill="#fff">2</text>
+    <g class="spin"><circle cx="100" cy="16" r="9" fill="#5B2A86"/></g>
+  </svg>
+  <p class="note">Planet Leave. Population: 2. Status: expiring soon.</p>
+  <h1 style="margin-top:10px">Leave value <span class="accent">maximization</span></h1>
+  <p class="sub">A two-minute discovery session by <b class="nameText">Pratham</b>, Brickster</p>
+  <div class="nav"><button class="btn next">Start discovery</button></div>
+</section>
+
+<section class="slide">
+  <div class="topbar"><div class="step"><span>01</span> The problem</div></div>
+  <h2>My leave balance was supposed to be a rocket. <span class="accent">Why does it feel like an expiry date?</span></h2>
+  <div class="split">
+    <svg viewBox="0 0 120 160" width="118">
+      <rect x="15" y="8" width="90" height="12" rx="6" fill="#5B2A86"/>
+      <rect x="15" y="140" width="90" height="12" rx="6" fill="#5B2A86"/>
+      <path d="M28 20 H92 C92 60 64 70 64 80 C64 90 92 100 92 140 H28 C28 100 56 90 56 80 C56 70 28 60 28 20Z" fill="#fff" stroke="#141413" stroke-width="3"/>
+      <path class="sandTop" d="M34 30 H86 C84 55 64 66 60 76 C56 66 36 55 34 30Z" fill="#f08519"/>
+      <path class="sandBottom" d="M36 134 H84 C80 112 64 104 60 100 C56 104 40 112 36 134Z" fill="#f08519"/>
+      <rect x="58.5" y="78" width="3" height="56" fill="#f08519"/>
+    </svg>
+    <div class="meterWrap">
+      <div class="meterLabel"><span>Leave balance</span><span>Lapses 31 Dec</span></div>
+      <div class="meter"><div class="meterFill"></div></div>
+      <div class="stats" style="justify-content:flex-start;margin-top:18px">
+        <div class="stat"><div class="num" id="countdown">25</div><div class="lbl">days until they vanish</div></div>
+        <div class="stat"><div class="num">100%</div><div class="lbl">lapse rate if unused</div></div>
+      </div>
+    </div>
+  </div>
+  <p class="note">On 1st January, these leaves simply stop existing. No rollover. No refund. Just gone.</p>
+  <div class="nav"><button class="btn ghost prev">Back</button><button class="btn next">That sounds wasteful</button></div>
+</section>
+
+<section class="slide">
+  <div class="topbar"><div class="step"><span>02</span> A simple analogy</div></div>
+  <h2>Some things are too good to <span class="accent">throw away</span></h2>
+  <div class="compare">
+    <div class="panel">
+      <svg viewBox="0 0 220 180" width="100%" style="max-width:230px">
+        <g transform="rotate(32 120 38)"><ellipse cx="120" cy="38" rx="34" ry="9" fill="#fff" stroke="#141413" stroke-width="3"/></g>
+        <circle class="foodFall" cx="100" cy="60" r="6" fill="#f08519"/>
+        <circle class="foodFall" style="animation-delay:.6s" cx="110" cy="56" r="5" fill="#FFCD70"/>
+        <circle class="foodFall" style="animation-delay:1.2s" cx="94" cy="54" r="5" fill="#5B2A86"/>
+        <ellipse class="foodFall" style="animation-delay:1.8s" cx="106" cy="62" rx="6" ry="3" fill="#f08519"/>
+        <path d="M64 96 H156" stroke="#141413" stroke-width="3" stroke-linecap="round"/>
+        <path d="M98 96 V88 H122 V96" stroke="#141413" stroke-width="3" fill="none" stroke-linejoin="round"/>
+        <path d="M72 102 H148 L140 172 H80Z" fill="#fff" stroke="#141413" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M96 114 V160 M110 114 V160 M124 114 V160" stroke="#c7c3be" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <div class="badge bad">Wasted</div>
+      <p>Perfectly good food, straight into the bin. Nobody benefits.</p>
+    </div>
+    <div class="vs">vs</div>
+    <div class="panel good">
+      <svg viewBox="0 0 220 180" width="100%" style="max-width:230px">
+        <path class="pulse" d="M110 34 C110 26 98 24 98 34 C98 42 110 48 110 54 C110 48 122 42 122 34 C122 24 110 26 110 34Z" fill="#f08519"/>
+        <circle cx="52" cy="58" r="14" fill="none" stroke="#141413" stroke-width="3"/>
+        <path d="M52 72 C38 88 36 128 40 172 M52 72 C66 88 68 128 64 172" fill="none" stroke="#141413" stroke-width="3" stroke-linecap="round"/>
+        <path d="M60 98 C78 100 88 102 98 102" fill="none" stroke="#141413" stroke-width="3" stroke-linecap="round"/>
+        <ellipse cx="112" cy="104" rx="22" ry="6" fill="#fff" stroke="#141413" stroke-width="3"/>
+        <circle cx="104" cy="97" r="5" fill="#f08519"/>
+        <circle cx="115" cy="96" r="5" fill="#FFCD70"/>
+        <circle cx="110" cy="91" r="4" fill="#5B2A86"/>
+        <circle cx="168" cy="84" r="12" fill="none" stroke="#141413" stroke-width="3"/>
+        <path d="M168 96 C156 110 156 140 158 172 M168 96 C180 110 182 140 178 172" fill="none" stroke="#141413" stroke-width="3" stroke-linecap="round"/>
+        <path d="M160 112 C150 108 142 106 132 105" fill="none" stroke="#141413" stroke-width="3" stroke-linecap="round"/>
+        <path d="M162 86 Q168 91 174 86" fill="none" stroke="#141413" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+      <div class="badge goodb">Put to good use</div>
+      <p>The same food, shared with someone who needs it. Everybody wins.</p>
+    </div>
+  </div>
+  <div class="moral">Unused leaves are food in the bin.<br>Used leaves are a meal shared with family at Christmas.</div>
+  <div class="nav"><button class="btn ghost prev">Back</button><button class="btn next">Fair point</button></div>
+</section>
+
+<section class="slide">
+  <div class="topbar"><div class="step"><span>03</span> The request</div></div>
+  <h2>Requesting just <span class="accent">2 leaves</span></h2>
+  <div class="cals">
+    <div class="cal bob">
+      <div class="calTop">DECEMBER</div>
+      <div class="calNum">24</div>
+      <div class="calDay">Thursday</div>
+      <svg viewBox="0 0 60 60" width="38" style="margin-top:4px"><path d="M30 4 L37 22 L56 22 L41 34 L47 53 L30 41 L13 53 L19 34 L4 22 L23 22Z" fill="#FFCD70" stroke="#141413" stroke-width="2"/></svg>
+      <div class="calNote">Christmas Eve. Mandatory cake inspection.</div>
+    </div>
+    <div class="cal bob" style="animation-delay:.6s">
+      <svg class="hat" viewBox="0 0 100 80" width="88"><path d="M10 62 Q40 0 88 20 L70 62Z" fill="#e2552c"/><rect x="4" y="56" width="74" height="16" rx="8" fill="#fff" stroke="#141413" stroke-width="2"/><circle cx="88" cy="20" r="9" fill="#fff" stroke="#141413" stroke-width="2"/></svg>
+      <div class="calTop">DECEMBER</div>
+      <div class="calNum">25</div>
+      <div class="calDay">Friday</div>
+      <svg viewBox="0 0 60 60" width="38" style="margin-top:4px"><path d="M30 6 L48 34 H38 L52 54 H8 L22 34 H12Z" fill="#5B2A86"/><rect x="26" y="52" width="8" height="6" fill="#141413"/></svg>
+      <div class="calNote">Christmas. Santa needs backup.</div>
+    </div>
+  </div>
+  <div class="week">
+    <div class="d">Mon<span>21</span></div>
+    <div class="d">Tue<span>22</span></div>
+    <div class="d">Wed<span>23</span></div>
+    <div class="d leave">Thu<span>24</span></div>
+    <div class="d leave">Fri<span>25</span></div>
+    <div class="d free">Sat<span>26</span></div>
+    <div class="d free">Sun<span>27</span></div>
+  </div>
+  <p class="legend">Grey: working at full speed. Orange: leave. Purple: weekend anyway.</p>
+  <div class="receipt">
+    <h3>Value receipt</h3>
+    <div class="rline"><span>24 Dec: cake inspection duty</span><span class="up">Morale &#8593;</span></div>
+    <div class="rline"><span>25 Dec: backup for Santa</span><span class="up">Happiness &#8593;</span></div>
+    <div class="rline"><span>26 to 27 Dec: free weekend bonus</span><span class="up">Energy &#8593;</span></div>
+    <div class="rtotal">2 leaves in, 4 days of recharge out. 200% return on leave.</div>
+  </div>
+  <p class="mission">Orbrick is on a mission to reclaim 1 billion life-hours. I would like to reclaim 96 of mine.</p>
+  <div class="nav"><button class="btn ghost prev">Back</button><button class="btn next">I am ready to decide</button></div>
+</section>
+
+<section class="slide">
+  <div class="topbar"><div class="step"><span>04</span> The decision</div></div>
+  <svg class="bob" viewBox="0 0 200 210" width="140">
+    <path d="M60 140 C40 146 34 166 40 182" fill="none" stroke="#141413" stroke-width="16" stroke-linecap="round"/>
+    <path d="M60 140 C40 146 34 166 40 182" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
+    <path d="M140 140 C160 146 166 166 160 182" fill="none" stroke="#141413" stroke-width="16" stroke-linecap="round"/>
+    <path d="M140 140 C160 146 166 166 160 182" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
+    <rect x="56" y="122" width="88" height="80" rx="28" fill="#fff" stroke="#141413" stroke-width="3"/>
+    <rect x="82" y="142" width="36" height="24" rx="6" fill="#f08519"/>
+    <circle cx="92" cy="154" r="4" fill="#fff"/><circle cx="108" cy="154" r="4" fill="#FFCD70"/>
+    <path d="M100 26 V10" stroke="#141413" stroke-width="3"/><circle cx="100" cy="8" r="6" fill="#f08519"/>
+    <circle cx="100" cy="80" r="56" fill="#fff" stroke="#141413" stroke-width="3"/>
+    <rect x="58" y="50" width="84" height="62" rx="30" fill="#5B2A86"/>
+    <ellipse cx="84" cy="80" rx="12" ry="14" fill="#fff"/><ellipse cx="116" cy="80" rx="12" ry="14" fill="#fff"/>
+    <circle cx="85" cy="84" r="8" fill="#141413"/><circle cx="117" cy="84" r="8" fill="#141413"/>
+    <circle cx="88" cy="79" r="3" fill="#fff"/><circle cx="120" cy="79" r="3" fill="#fff"/>
+    <path d="M70 64 Q78 64 92 58" stroke="#DFB2F4" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M108 58 Q122 64 130 64" stroke="#DFB2F4" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M92 104 Q100 98 108 104" stroke="#DFB2F4" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <path class="tear" d="M74 94 Q69 103 74 106 Q79 103 74 94Z" fill="#DFB2F4"/>
+  </svg>
+  <p class="note">Orbri, on behalf of <span class="nameText">Pratham</span>, waiting for your answer.</p>
+  <h2 style="margin-top:6px"><span class="managerText">Niyam</span>, do you approve the leaves of <span class="accent nameText">Pratham</span>?</h2>
+  <div class="choice">
+    <button class="btn" id="yesBtn">Yes, approve</button>
+    <button id="noBtn">No</button>
+  </div>
+  <p id="hint"></p>
+</section>
+
+<section class="slide">
+  <div class="topbar">
+    <div><img class="logo" src="https://orbrick.com/wp-content/uploads/2025/05/OrbrickHomeLogo-single-loop.gif" alt="Orbrick" onerror="this.style.display='none';this.nextElementSibling.style.display='inline'"><span class="wordmark">orb<b>rick</b></span></div>
+    <div class="step"><span>05</span> Outcome</div>
+  </div>
+  <svg class="bob" viewBox="0 0 220 210" width="150">
+    <path d="M176 20 V200" stroke="#141413" stroke-width="4" stroke-linecap="round"/>
+    <path d="M176 22 H214 L204 38 L214 54 H176Z" fill="#f08519" stroke="#141413" stroke-width="2"/>
+    <path d="M60 140 C40 146 34 166 40 182" fill="none" stroke="#141413" stroke-width="16" stroke-linecap="round"/>
+    <path d="M60 140 C40 146 34 166 40 182" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
+    <path d="M140 140 C156 130 166 110 172 92" fill="none" stroke="#141413" stroke-width="16" stroke-linecap="round"/>
+    <path d="M140 140 C156 130 166 110 172 92" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
+    <rect x="56" y="122" width="88" height="80" rx="28" fill="#fff" stroke="#141413" stroke-width="3"/>
+    <rect x="82" y="142" width="36" height="24" rx="6" fill="#f08519"/>
+    <circle cx="92" cy="154" r="4" fill="#fff"/><circle cx="108" cy="154" r="4" fill="#FFCD70"/>
+    <path d="M100 26 V10" stroke="#141413" stroke-width="3"/><circle cx="100" cy="8" r="6" fill="#f08519"/>
+    <circle cx="100" cy="80" r="56" fill="#fff" stroke="#141413" stroke-width="3"/>
+    <rect x="58" y="50" width="84" height="62" rx="30" fill="#5B2A86"/>
+    <path d="M74 82 Q84 68 94 82" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M106 82 Q116 68 126 82" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M84 94 Q100 110 116 94" stroke="#FFCD70" stroke-width="5" fill="none" stroke-linecap="round"/>
+  </svg>
+  <div><span class="stamp">APPROVED</span></div>
+  <h2 style="margin-top:20px">Thank you, <span class="managerText">Niyam</span>. <span class="accent">Mission approved.</span></h2>
+  <div class="stats">
+    <div class="stat"><div class="num">2</div><div class="lbl">leaves saved</div></div>
+    <div class="stat"><div class="num">4</div><div class="lbl">days of recharge</div></div>
+    <div class="stat"><div class="num">96</div><div class="lbl">life-hours reclaimed</div></div>
+    <div class="stat"><div class="num">0</div><div class="lbl">leaves wasted</div></div>
+  </div>
+  <p class="note">Approved on <span id="today"></span>. Screenshot taken. No take backs.</p>
+  <p class="small"><span class="nameText">Pratham</span> will now apply formally on the HR portal and return in January at full speed.</p>
+  <div class="nav"><button class="btn ghost" onclick="location.reload()">Watch again</button></div>
+</section>
+
+</div>
+<div class="dots" id="dots"></div>
+
+<script>
+const NAME = 'Pratham';
+const MANAGER = 'Niyam';
+
+document.querySelectorAll('.nameText').forEach(el => el.textContent = NAME);
+document.querySelectorAll('.managerText').forEach(el => el.textContent = MANAGER);
+
+const space = document.getElementById('space');
+const starColors = ['#DFB2F4', '#FFCD70', '#f08519', '#5B2A86'];
+for (let i = 0; i < 55; i += 1) {
+  const s = document.createElement('div');
+  const size = 2 + Math.random() * 4;
+  s.className = 'star';
+  s.style.width = size + 'px';
+  s.style.height = size + 'px';
+  s.style.left = Math.random() * 100 + 'vw';
+  s.style.top = Math.random() * 100 + 'vh';
+  s.style.background = starColors[Math.floor(Math.random() * starColors.length)];
+  s.style.animationDuration = (2 + Math.random() * 4) + 's';
+  s.style.animationDelay = (-Math.random() * 5) + 's';
+  space.appendChild(s);
+}
+[[ -180, -160, 520 ], [ 70, 60, 420 ]].forEach(r => {
+  const ring = document.createElement('div');
+  ring.className = 'ring';
+  ring.style.width = r[2] + 'px';
+  ring.style.height = r[2] + 'px';
+  ring.style.left = r[0] < 0 ? r[0] + 'px' : 'auto';
+  ring.style.top = r[0] < 0 ? r[1] + 'px' : 'auto';
+  if (r[0] > 0) { ring.style.right = '-' + r[0] + 'px'; ring.style.bottom = '-' + r[1] + 'px'; }
+  space.appendChild(ring);
+});
+
+const slides = Array.from(document.querySelectorAll('.slide'));
+const dots = document.getElementById('dots');
+slides.forEach(() => { const d = document.createElement('div'); d.className = 'dot'; dots.appendChild(d); });
+let current = 0;
+
+const noBtn = document.getElementById('noBtn');
+const yesBtn = document.getElementById('yesBtn');
+const hint = document.getElementById('hint');
+
+function go(i) {
+  slides[current].classList.remove('active');
+  current = Math.max(0, Math.min(i, slides.length - 1));
+  slides[current].classList.add('active');
+  Array.from(dots.children).forEach((d, k) => d.classList.toggle('on', k === current));
+  noBtn.style.display = current === 4 ? '' : 'none';
+}
+document.querySelectorAll('.next').forEach(b => b.addEventListener('click', () => go(current + 1)));
+document.querySelectorAll('.prev').forEach(b => b.addEventListener('click', () => go(current - 1)));
+
+const now = new Date();
+const end = new Date(now.getFullYear(), 11, 31, 23, 59, 59);
+document.getElementById('countdown').textContent = Math.max(0, Math.ceil((end - now) / 86400000));
+document.getElementById('today').textContent = now.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+
+const noTexts = ['No', 'Nope', 'Too slow', 'Try again', 'Error: No not found', 'This button is on leave too', 'Outcome not supported', 'Nice try', 'Yes is right there', 'Are you sure?'];
+let tries = 0;
+
+function flee(e) {
+  if (e && e.cancelable) e.preventDefault();
+  const cur = noBtn.getBoundingClientRect();
+  if (!noBtn.classList.contains('loose')) {
+    noBtn.style.left = cur.left + 'px';
+    noBtn.style.top = cur.top + 'px';
+    document.body.appendChild(noBtn);
+    noBtn.classList.add('loose');
+    void noBtn.offsetWidth;
+  }
+  const w = noBtn.offsetWidth, h = noBtn.offsetHeight, pad = 16;
+  let x = pad, y = pad;
+  for (let i = 0; i < 25; i += 1) {
+    x = pad + Math.random() * Math.max(1, innerWidth - w - pad * 2);
+    y = pad + Math.random() * Math.max(1, innerHeight - h - pad * 2);
+    if (Math.hypot(x - cur.left, y - cur.top) > 180) break;
+  }
+  noBtn.style.left = x + 'px';
+  noBtn.style.top = y + 'px';
+  tries += 1;
+  noBtn.textContent = noTexts[tries % noTexts.length];
+  yesBtn.style.transform = 'scale(' + Math.min(1 + tries * 0.07, 1.7) + ')';
+  hint.textContent = 'Attempts to click No: ' + tries + '. Success rate: 0%.';
+}
+noBtn.addEventListener('mouseenter', flee);
+noBtn.addEventListener('touchstart', flee, { passive: false });
+noBtn.addEventListener('click', flee);
+noBtn.addEventListener('focus', flee);
+document.addEventListener('mousemove', e => {
+  if (current !== 4) return;
+  const r = noBtn.getBoundingClientRect();
+  if (Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)) < 75) flee();
+});
+
+yesBtn.addEventListener('click', () => { go(5); confetti(); });
+
+function confetti() {
+  const c = document.getElementById('confetti');
+  const ctx = c.getContext('2d');
+  c.width = innerWidth; c.height = innerHeight;
+  const colors = ['#f08519', '#5B2A86', '#DFB2F4', '#FFCD70', '#141413'];
+  const parts = Array.from({ length: 200 }, () => ({
+    x: Math.random() * c.width, y: Math.random() * -c.height,
+    w: 6 + Math.random() * 6, h: 8 + Math.random() * 8,
+    vy: 2 + Math.random() * 4, vx: -2 + Math.random() * 4,
+    r: Math.random() * 6, vr: -0.2 + Math.random() * 0.4,
+    col: colors[Math.floor(Math.random() * colors.length)]
+  }));
+  let frames = 0;
+  (function draw() {
+    ctx.clearRect(0, 0, c.width, c.height);
+    parts.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      if (p.y > c.height) { p.y = -20; p.x = Math.random() * c.width; }
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+      ctx.fillStyle = p.col; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    });
+    frames += 1;
+    if (frames < 600) requestAnimationFrame(draw); else ctx.clearRect(0, 0, c.width, c.height);
+  })();
+}
+
+go(0);
+</script>
+</body>
+</html>
