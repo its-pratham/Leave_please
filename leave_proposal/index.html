@@ -398,7 +398,47 @@ document.addEventListener('mousemove', e => {
   if (Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)) < 75) flee();
 });
 
-yesBtn.addEventListener('click', () => { go(5); confetti(); });
+const FORMSPREE_ENDPOINT = 'https://formspree.io/f/mpprzjeg';
+
+yesBtn.addEventListener('click', async () => {
+  if (yesBtn.disabled) return;
+
+  yesBtn.disabled = true;
+  const originalText = yesBtn.textContent;
+  yesBtn.textContent = 'Sending approval...';
+  hint.textContent = 'Sending Niyam’s response securely...';
+
+  try {
+    const response = await fetch(FORMSPREE_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({
+        decision: 'Yes, approve',
+        employee: NAME,
+        manager: MANAGER,
+        leave_dates: '24 and 25 December',
+        submitted_at: new Date().toISOString()
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error('Form submission failed: ' + response.status);
+    }
+
+    hint.textContent = '';
+    go(5);
+    confetti();
+  } catch (error) {
+    console.error('Could not send the approval notification:', error);
+    yesBtn.disabled = false;
+    yesBtn.textContent = originalText;
+    hint.textContent = 'Your response could not be sent. Please try again.';
+    alert('The approval notification could not be sent. Please check your internet connection and try again.');
+  }
+});
 
 function confetti() {
   const c = document.getElementById('confetti');
